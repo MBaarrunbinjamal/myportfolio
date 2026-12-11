@@ -4,7 +4,6 @@ import Hero from './components/Hero';
 import Header from './components/Header';
 import About from './components/About';
 import AnimatedBackground from './AnimatedBackground';
-
 import Skills from './components/Skills';
 import Projects from './components/Projects';
 import Achievements from './components/Achievements';
@@ -26,8 +25,11 @@ function App() {
         />
       )}
 
-      <div className={`portfolio-shell ${systemReady ? 'portfolio-ready' : ''}`}>
-
+      <div
+        className={`portfolio-shell ${
+          systemReady ? 'portfolio-ready' : ''
+        }`}
+      >
         <Hero>
           <Header />
         </Hero>
@@ -40,7 +42,6 @@ function App() {
         <Achievements />
         <Contact />
         <Footer />
-
       </div>
     </>
   );

@@ -31,7 +31,7 @@ html {
 .portfolio-shell {
   opacity: 0;
   visibility: hidden;
-  transition: opacity 1s ease;
+  transition: opacity 1.2s ease;
 }
 
 .portfolio-shell.portfolio-ready {
