@@ -2,18 +2,84 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import './Header.css';
 
+const navItems = [
+  'Home',
+  'About',
+  'Skills',
+  'Projects',
+  'Achievements'
+];
+
+// Deterministic particle positions
+const particles = Array.from({ length: 42 }, (_, i) => ({
+  id: i,
+  x: ((i * 47) % 100),
+  y: ((i * 31) % 100),
+  dx: ((i * 17) % 180) - 90,
+  dy: ((i * 29) % 130) - 65,
+  delay: (i % 12) * 0.025,
+  size: 1 + (i % 3)
+}));
+
+const screenVariants = {
+  hidden: {
+    opacity: 0,
+    scaleX: 0.015,
+    scaleY: 0.025,
+    rotateY: 45,
+    rotateX: -15,
+    filter: 'blur(15px)'
+  },
+
+  visible: {
+    opacity: 1,
+    scaleX: 1,
+    scaleY: 1,
+    rotateY: 0,
+    rotateX: 0,
+    filter: 'blur(0px)',
+    transition: {
+      duration: 1.5,
+      ease: [0.16, 1, 0.3, 1]
+    }
+  }
+};
+
+const renderVariants = {
+  hidden: {
+    opacity: 0,
+    y: 14,
+    filter: 'blur(8px)'
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: {
+      duration: 0.55,
+      ease: 'easeOut'
+    }
+  }
+};
+
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
-
-  const navItems = ['Home', 'About', 'Skills', 'Projects', 'Achievements'];
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 30);
 
-      const sections = ['home', 'about', 'skills', 'projects', 'achievements'];
+      const sections = [
+        'home',
+        'about',
+        'skills',
+        'projects',
+        'achievements'
+      ];
 
       const current = sections.find(id => {
         const el = document.getElementById(id);
@@ -26,7 +92,9 @@ function Header() {
       if (current) setActiveSection(current);
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, {
+      passive: true
+    });
 
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -40,51 +108,31 @@ function Header() {
   }, [isOpen]);
 
   useEffect(() => {
-    const closeOnEscape = event => {
-      if (event.key === 'Escape') setIsOpen(false);
+    const handleEscape = e => {
+      if (e.key === 'Escape') setIsOpen(false);
     };
 
-    window.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('keydown', handleEscape);
 
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
-  const panelVariants = {
-    hidden: {
-      scaleX: 0,
-      scaleY: 0.12,
-      opacity: 0,
-      rotateX: -35,
-      y: -30,
-    },
-    visible: {
-      scaleX: 1,
-      scaleY: 1,
-      opacity: 1,
-      rotateX: 0,
-      y: 0,
-      transition: {
-        duration: 1.1,
-        ease: [0.16, 1, 0.3, 1],
-      },
-    },
+  const handlePointerMove = e => {
+    if (window.innerWidth <= 768) return;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+
+    setTilt({
+      x: (0.5 - y) * 5,
+      y: (x - 0.5) * 7
+    });
   };
 
-  const contentVariants = {
-    hidden: {
-      opacity: 0,
-      y: 12,
-      filter: 'blur(8px)',
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      filter: 'blur(0px)',
-      transition: {
-        duration: 0.55,
-        ease: 'easeOut',
-      },
-    },
+  const resetTilt = () => {
+    setTilt({ x: 0, y: 0 });
   };
 
   return (
@@ -94,270 +142,323 @@ function Header() {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            className="menu-backdrop"
-            onClick={() => setIsOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+
+      {/* INITIAL PARTICLE DISINTEGRATION / RECONSTRUCTION */}
+
+      <div className="nano-particle-field">
+        {particles.map(particle => (
+          <motion.span
+            key={particle.id}
+            className="nano-particle"
+            style={{
+              left: `${particle.x}%`,
+              top: `${particle.y}%`,
+              width: particle.size,
+              height: particle.size
+            }}
+            initial={{
+              opacity: 0,
+              x: 0,
+              y: 0,
+              scale: 0
+            }}
+            animate={{
+              opacity: [0, 1, 0.8, 0],
+              x: [particle.dx, 0, -particle.dx * 0.3],
+              y: [particle.dy, 0, -particle.dy * 0.3],
+              scale: [0, 1.8, 1, 0]
+            }}
+            transition={{
+              duration: 1.9,
+              delay: particle.delay,
+              ease: 'easeInOut'
+            }}
           />
-        )}
-      </AnimatePresence>
+        ))}
+      </div>
 
-      <div className="header-perspective">
+      {/* HOLOGRAPHIC SCREEN */}
 
-        {/* HOLOGRAPHIC NAVBAR PANEL */}
+      <div className="nano-perspective">
 
         <motion.div
-          className="header-border-box"
-          variants={panelVariants}
+          className="nano-screen"
+          variants={screenVariants}
           initial="hidden"
           animate="visible"
+          onPointerMove={handlePointerMove}
+          onPointerLeave={resetTilt}
+          style={{
+            rotateX: tilt.x,
+            rotateY: tilt.y
+          }}
         >
 
-          {/* Animated energy border */}
-          <div className="holo-energy-border" />
+          {/* SCREEN FRAME */}
 
-          {/* Holographic glass */}
-          <div className="header-content">
+          <div className="nano-frame">
 
-            {/* Scanning effects */}
-            <div className="holo-scanline" />
-            <div className="holo-surface-glow" />
+            {/* LIQUID CRYSTAL SURFACE */}
 
-            {/* Corner indicators */}
-            <div className="holo-corner corner-tl" />
-            <div className="holo-corner corner-tr" />
-            <div className="holo-corner corner-bl" />
-            <div className="holo-corner corner-br" />
+            <div className="crystal-surface" />
 
-            {/* LOGO */}
+            <div className="crystal-refraction" />
+
+            <div className="crystal-noise" />
+
+            {/* SCANNING SYSTEM */}
+
+            <div className="crystal-scan" />
+
+            <div className="crystal-scan-horizontal" />
+
+            {/* CIRCUIT ARCHITECTURE */}
+
+            <div className="nano-circuit circuit-top">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+
+            <div className="nano-circuit circuit-bottom">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+
+            {/* CORNER CHIP MODULES */}
+
+            <div className="nano-corner nano-tl" />
+            <div className="nano-corner nano-tr" />
+            <div className="nano-corner nano-bl" />
+            <div className="nano-corner nano-br" />
+
+            {/* TOP TECHNICAL LABEL */}
 
             <motion.div
-              className="logo"
-              variants={contentVariants}
+              className="nano-system-label"
+              variants={renderVariants}
               initial="hidden"
               animate="visible"
-              transition={{ delay: 0.45 }}
-              whileHover={{
-                scale: 1.08,
-                rotateY: 8,
-              }}
+              transition={{ delay: 0.9 }}
             >
-              <span className="logo-bracket">&lt;</span>
-              <span className="logo-text">MBJ</span>
-              <span className="logo-bracket">/&gt;</span>
-              <span className="logo-status" />
+              <span className="system-indicator" />
+              MBJ // NEURAL INTERFACE
+              <span className="system-version">V.03.26</span>
             </motion.div>
 
-            {/* DESKTOP NAVIGATION */}
+            {/* MAIN NAVIGATION */}
 
-            <nav className="nav-desktop">
-              <ul>
-                {navItems.map((item, i) => (
-                  <motion.li
-                    key={item}
-                    initial={{
-                      opacity: 0,
-                      y: 15,
-                      filter: 'blur(6px)',
-                    }}
-                    animate={{
-                      opacity: 1,
-                      y: 0,
-                      filter: 'blur(0px)',
-                    }}
-                    transition={{
-                      delay: 0.55 + i * 0.1,
-                      duration: 0.5,
-                    }}
-                  >
-                    <motion.a
-                      href={`#${item.toLowerCase()}`}
-                      className={
-                        activeSection === item.toLowerCase()
-                          ? 'active'
-                          : ''
-                      }
-                      whileHover={{
-                        y: -4,
-                        scale: 1.06,
-                        rotateX: 8,
+            <div className="nano-content">
+
+              {/* LOGO */}
+
+              <motion.a
+                href="#home"
+                className="nano-logo"
+                variants={renderVariants}
+                initial="hidden"
+                animate="visible"
+                transition={{ delay: 1.05 }}
+              >
+                <span className="logo-angle">&lt;</span>
+                <span className="logo-name">MBJ</span>
+                <span className="logo-angle">/&gt;</span>
+                <span className="logo-core" />
+              </motion.a>
+
+              {/* DESKTOP LINKS */}
+
+              <nav className="nav-desktop">
+                <ul>
+                  {navItems.map((item, i) => (
+                    <motion.li
+                      key={item}
+                      initial={{
+                        opacity: 0,
+                        y: 12,
+                        filter: 'blur(6px)'
                       }}
-                      whileTap={{ scale: 0.95 }}
+                      animate={{
+                        opacity: 1,
+                        y: 0,
+                        filter: 'blur(0px)'
+                      }}
                       transition={{
-                        type: 'spring',
-                        stiffness: 350,
-                        damping: 15,
+                        delay: 1.15 + i * 0.11,
+                        duration: 0.5
                       }}
                     >
-                      <span className="nav-label">{item}</span>
-                      <span className="nav-dot" />
-                      <span className="nav-hover-glow" />
-                    </motion.a>
-                  </motion.li>
-                ))}
-              </ul>
-            </nav>
+                      <motion.a
+                        href={`#${item.toLowerCase()}`}
+                        className={
+                          activeSection === item.toLowerCase()
+                            ? 'active'
+                            : ''
+                        }
+                        whileHover={{
+                          y: -4,
+                          scale: 1.08,
+                          z: 15
+                        }}
+                        whileTap={{ scale: 0.95 }}
+                      >
+                        {item}
 
-            {/* RIGHT SIDE */}
+                        <span className="nav-crystal-line" />
+                        <span className="nav-crystal-dot" />
+                      </motion.a>
+                    </motion.li>
+                  ))}
+                </ul>
+              </nav>
 
-            <div className="header-right">
+              {/* CONTACT */}
 
               <motion.a
                 href="#contact"
-                className="btn-contact"
-                initial={{ opacity: 0, scale: 0.8, filter: 'blur(5px)' }}
-                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                transition={{
-                  delay: 1.05,
-                  duration: 0.5,
-                }}
+                className="nano-contact"
+                variants={renderVariants}
+                initial="hidden"
+                animate="visible"
+                transition={{ delay: 1.8 }}
                 whileHover={{
-                  y: -3,
-                  scale: 1.05,
+                  scale: 1.06,
+                  y: -3
                 }}
                 whileTap={{ scale: 0.95 }}
               >
-                <span>Contact Me</span>
-                <span className="contact-arrow">↗</span>
+                <span>CONNECT</span>
+                <span className="contact-symbol">↗</span>
               </motion.a>
 
-              {/* MOBILE MENU BUTTON */}
+              {/* MOBILE BUTTON */}
 
-              <motion.button
-                className={`menu-trigger ${isOpen ? 'active' : ''}`}
+              <button
+                className={`nano-menu-trigger ${isOpen ? 'active' : ''}`}
                 onClick={() => setIsOpen(!isOpen)}
-                aria-label="Toggle menu"
+                aria-label="Toggle navigation"
                 aria-expanded={isOpen}
-                whileTap={{ scale: 0.9 }}
               >
-                <motion.span
-                  animate={
-                    isOpen
-                      ? { rotate: 45, y: 7 }
-                      : { rotate: 0, y: 0 }
-                  }
-                />
-
-                <motion.span
-                  animate={
-                    isOpen
-                      ? { opacity: 0, scaleX: 0 }
-                      : { opacity: 1, scaleX: 1 }
-                  }
-                />
-
-                <motion.span
-                  animate={
-                    isOpen
-                      ? { rotate: -45, y: -7 }
-                      : { rotate: 0, y: 0 }
-                  }
-                />
-              </motion.button>
+                <span />
+                <span />
+                <span />
+              </button>
 
             </div>
 
+            {/* BOTTOM DATA BAR */}
+
+            <motion.div
+              className="nano-data-bar"
+              initial={{ scaleX: 0, opacity: 0 }}
+              animate={{ scaleX: 1, opacity: 1 }}
+              transition={{
+                delay: 1.5,
+                duration: 0.8
+              }}
+            >
+              <span className="data-left">
+                SYSTEM STATUS: ONLINE
+              </span>
+
+              <span className="data-center">
+                QUANTUM DISPLAY ACTIVE
+              </span>
+
+              <span className="data-right">
+                100% RENDERED
+              </span>
+            </motion.div>
+
           </div>
 
-          {/* Bottom holographic data indicator */}
-          <div className="holo-bottom-line">
-            <span />
-          </div>
+          {/* EXTERNAL ENERGY OUTLINE */}
+
+          <div className="nano-outer-glow" />
 
         </motion.div>
+
       </div>
 
-      {/* MOBILE HOLOGRAPHIC MENU */}
+      {/* MOBILE NAVIGATION */}
 
       <AnimatePresence>
         {isOpen && (
-          <motion.nav
-            className="nav-mobile"
-            initial={{
-              opacity: 0,
-              scale: 0.7,
-              scaleY: 0.1,
-              rotateX: -25,
-              filter: 'blur(12px)',
-            }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              scaleY: 1,
-              rotateX: 0,
-              filter: 'blur(0px)',
-            }}
-            exit={{
-              opacity: 0,
-              scale: 0.8,
-              scaleY: 0.1,
-              rotateX: 20,
-              filter: 'blur(10px)',
-            }}
-            transition={{
-              duration: 0.45,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-          >
-
-            <div className="mobile-holo-header">
-              <span>HOLOGRAPHIC INTERFACE</span>
-              <span className="mobile-status">● ONLINE</span>
-            </div>
-
-            <ul>
-              {navItems.map((item, i) => (
-                <motion.li
-                  key={item}
-                  initial={{ opacity: 0, x: 25 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{
-                    delay: 0.12 + i * 0.08,
-                    duration: 0.35,
-                  }}
-                >
-                  <motion.a
-                    href={`#${item.toLowerCase()}`}
-                    className={
-                      activeSection === item.toLowerCase()
-                        ? 'active'
-                        : ''
-                    }
-                    onClick={() => setIsOpen(false)}
-                    whileHover={{ x: 8 }}
-                  >
-                    <span className="mobile-nav-number">
-                      0{i + 1}
-                    </span>
-
-                    <span>{item}</span>
-
-                    <span className="mobile-nav-arrow">↗</span>
-                  </motion.a>
-                </motion.li>
-              ))}
-            </ul>
-
-            <motion.a
-              href="#contact"
-              className="btn-contact-mobile"
+          <>
+            <motion.div
+              className="nano-mobile-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.55 }}
+            />
+
+            <motion.nav
+              className="nano-mobile-menu"
+              initial={{
+                opacity: 0,
+                scale: 0.7,
+                scaleY: 0.1,
+                rotateX: -30
+              }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                scaleY: 1,
+                rotateX: 0
+              }}
+              exit={{
+                opacity: 0,
+                scale: 0.7,
+                scaleY: 0.1,
+                rotateX: 25
+              }}
+              transition={{
+                duration: 0.45,
+                ease: [0.16, 1, 0.3, 1]
+              }}
             >
-              INITIALIZE CONTACT ↗
-            </motion.a>
 
-            <div className="mobile-holo-footer">
-              SYSTEM NAVIGATION // MBJ INTERFACE
-            </div>
+              <div className="mobile-system-heading">
+                <span>NEURAL NAVIGATION</span>
+                <span>● ONLINE</span>
+              </div>
 
-          </motion.nav>
+              {navItems.map((item, i) => (
+                <motion.a
+                  key={item}
+                  href={`#${item.toLowerCase()}`}
+                  className={
+                    activeSection === item.toLowerCase()
+                      ? 'active'
+                      : ''
+                  }
+                  onClick={() => setIsOpen(false)}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.1 + i * 0.07 }}
+                >
+                  <span>0{i + 1}</span>
+                  {item}
+                  <span className="mobile-arrow">↗</span>
+                </motion.a>
+              ))}
+
+              <motion.a
+                href="#contact"
+                className="mobile-connect"
+                onClick={() => setIsOpen(false)}
+              >
+                ESTABLISH CONNECTION ↗
+              </motion.a>
+
+            </motion.nav>
+          </>
         )}
       </AnimatePresence>
 
