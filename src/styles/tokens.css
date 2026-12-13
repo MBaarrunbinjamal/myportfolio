@@ -1,0 +1,57 @@
+:root {
+  color-scheme: dark;
+
+  --c-obsidian: #02060b;
+  --c-obsidian-raised: #06111a;
+  --c-obsidian-high: #0b1d2a;
+  --c-cyan: #00f5ff;
+  --c-teal: #00afa5;
+  --c-ice: #9bf8ff;
+  --c-text: #e9fcfe;
+  --c-text-dim: rgba(155, 248, 255, 0.72);
+  --c-text-faint: rgba(155, 248, 255, 0.56);
+  --c-line: rgba(0, 245, 255, 0.16);
+  --c-line-strong: rgba(0, 245, 255, 0.38);
+  --c-glow: rgba(0, 245, 255, 0.35);
+  --c-grid: rgba(0, 245, 255, 0.045);
+  --c-danger: #ff5c7a;
+  --c-ok: #5cffb0;
+
+  --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --fs-xl: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  --fs-2xl: clamp(2rem, 1.4rem + 3vw, 3.75rem);
+  --fs-hero: clamp(2.4rem, 1.2rem + 6vw, 6rem);
+
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 5rem;
+
+  --r-sm: 2px;
+  --r-md: 6px;
+  --r-lg: 14px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur-base: 280ms;
+  --dur-slow: 600ms;
+
+  --z-bg: -10;
+  --z-content: 1;
+  --z-nav: 100;
+  --z-overlay: 1000;
+  --z-boot: 99999;
+  --z-skip: 100000;
+}

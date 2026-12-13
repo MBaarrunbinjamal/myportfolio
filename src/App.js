@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 
 import Hero from './components/Hero';
 import Header from './components/Header';
@@ -14,15 +15,57 @@ import BootScreen from './components/BootScreen';
 
 import './App.css';
 
+const BOOT_KEY = 'nanoverse:booted';
+
+function shouldSkipBoot() {
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    return window.sessionStorage.getItem(BOOT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberBoot() {
+  try {
+    window.sessionStorage.setItem(BOOT_KEY, '1');
+  } catch {
+    return;
+  }
+}
+
 function App() {
-  const [systemReady, setSystemReady] = useState(false);
+  const [systemReady, setSystemReady] = useState(shouldSkipBoot);
+
+  const finishBoot = useCallback(() => {
+    rememberBoot();
+    setSystemReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (systemReady) return undefined;
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') finishBoot();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [systemReady, finishBoot]);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <a className="skip-link" href="#about">
+        Skip to content
+      </a>
+
       {!systemReady && (
-        <BootScreen
-          onComplete={() => setSystemReady(true)}
-        />
+        <>
+          <BootScreen onComplete={finishBoot} />
+          <button type="button" className="boot-skip" onClick={finishBoot}>
+            Skip intro
+          </button>
+        </>
       )}
 
       <div
@@ -30,9 +73,8 @@ function App() {
           systemReady ? 'portfolio-ready' : ''
         }`}
       >
-        <Hero>
-          <Header />
-        </Hero>
+        <Header />
+        <Hero />
 
         <AnimatedBackground />
 
@@ -43,7 +85,7 @@ function App() {
         <Contact />
         <Footer />
       </div>
-    </>
+    </MotionConfig>
   );
 }
 
