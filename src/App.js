@@ -3,7 +3,7 @@ import { MotionConfig } from 'framer-motion';
 
 import Hero from './components/Hero';
 import Header from './components/Header';
-import About from './components/About';
+import Journey from './components/Journey';
 import AnimatedBackground from './AnimatedBackground';
 import Skills from './components/Skills';
 import Projects from './components/Projects';
@@ -55,7 +55,7 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <a className="skip-link" href="#about">
+      <a className="skip-link" href="#journey">
         Skip to content
       </a>
 
@@ -78,7 +78,7 @@ function App() {
 
         <AnimatedBackground />
 
-        <About />
+        <Journey />
         <Skills />
         <Projects />
         <Achievements />
