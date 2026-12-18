@@ -6,7 +6,8 @@ import Header from './components/Header';
 import Journey from './components/Journey';
 import AnimatedBackground from './AnimatedBackground';
 import Skills from './components/Skills';
-import Projects from './components/Projects';
+import Vault from './components/Vault';
+import ProjectPage from './components/ProjectPage';
 import Achievements from './components/Achievements';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
@@ -20,6 +21,7 @@ const BOOT_KEY = 'nanoverse:booted';
 function shouldSkipBoot() {
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    if (window.location.hash.startsWith('#/project/')) return true;
     return window.sessionStorage.getItem(BOOT_KEY) === '1';
   } catch {
     return false;
@@ -80,11 +82,13 @@ function App() {
 
         <Journey />
         <Skills />
-        <Projects />
+        <Vault />
         <Achievements />
         <Contact />
         <Footer />
       </div>
+
+      <ProjectPage />
     </MotionConfig>
   );
 }

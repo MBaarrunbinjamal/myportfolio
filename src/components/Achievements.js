@@ -1,313 +1,187 @@
+import { useEffect, useRef, useState } from "react";
+import { achievements, typeLabels } from "../data/achievements";
 import "./Achievements.css";
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
-const EASE = [0.22, 1, 0.36, 1];
-const VP = { once: true, margin: "-60px" };
+const pad = (n) => String(n).padStart(2, "0");
+const imageUrl = (name) => `${process.env.PUBLIC_URL}/${name}`;
+const count = achievements.length;
 
-const achievements = [
-  {
-    icon: "🏆",
-    title: "1st Place — AI Web Dev & Content Generation",
-    detail:
-      "Placed first in a competitive AI-focused web development and content generation competition. The challenge required building a production-ready AI-integrated web application under time constraints, judged on innovation, UI quality, and real-world applicability. Taking first place was a defining moment in my development career.",
-    year: "2025",
-    type: "award",
-    images: ["certificate.jpeg"], 
-  },
-  {
-    icon: "🎤",
-    title: "Aptech Vision 2025",
-    detail:
-      "Represented my institute at Aptech Vision 2025 — a national showcase of student innovation — by presenting Propello, an AI-powered career counselling platform. The event brought together top students across all Aptech centres in Pakistan. Presenting to industry professionals and peers was an invaluable experience in pitching, public speaking, and product demonstration.",
-    year: "2025",
-    type: "event",
-    images: ["Vision.jpeg"],
-  },
-  {
-    icon: "🌍",
-    title: "TechWiz — International Competition",
-    detail:
-      "Competed at TechWiz, an international technology competition that brings students from multiple countries onto a single stage. Represented my institute nationally, putting Pakistan's talent on a global platform. The experience sharpened my ability to perform under pressure and compete with developers and designers from around the world.",
-    year: "2025",
-    type: "event",
-    images: ["mytech.jpg"],
-  },
-  {
-    icon: "🎓",
-    title: "Aptech Diploma — 4 Semesters",
-    detail:
-      "Completed a rigorous four-semester professional diploma in software development at Aptech. The curriculum covered full-stack web development, database management, software engineering principles, object-oriented programming, and project management. This foundational training underpins every project I build.",
-    year: "2024",
-    type: "education",
-    images: ["diploma1.jpeg","diploma2.jpeg"],
-  }
-];
+const stats = Object.keys(typeLabels)
+  .map((type) => ({
+    type,
+    label: typeLabels[type],
+    value: achievements.filter((a) => a.type === type).length,
+  }))
+  .filter((s) => s.value > 0);
 
-const typeColors = {
-  award: "ach-award",
-  event: "ach-event",
-  leadership: "ach-leadership",
-  education: "ach-education",
-};
+export default function Achievements() {
+  const [active, setActive] = useState(0);
+  const [shot, setShot] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const holoRef = useRef(null);
 
-const typeLabels = {
-  award: "Award",
-  event: "Event",
-  leadership: "Leadership",
-  education: "Education",
-};
+  const item = achievements[active];
+  const angle = (active * 360) / count;
 
-const cardVariants = {
-  hidden: { opacity: 0, y: 40, scale: 0.94 },
-  show: (i) => ({
-    opacity: 1, y: 0, scale: 1,
-    transition: { duration: 0.6, delay: i * 0.09, ease: EASE },
-  }),
-};
-
-
-const CloseIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <line x1="18" y1="6" x2="6" y2="18"/>
-    <line x1="6" y1="6" x2="18" y2="18"/>
-  </svg>
-);
-
-
-function AchievementSidebar({ item, onClose }) {
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+  const select = (index) => {
+    setActive(index);
+    setShot(0);
+  };
 
   useEffect(() => {
-    const handler = (e) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+    if (!zoom) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setZoom(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom]);
 
-  const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
-  const child = {
-    hidden: { opacity: 0, x: 24 },
-    show: { opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE } },
+  const onTabKey = (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      event.preventDefault();
+      select((active + 1) % count);
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      select((active - 1 + count) % count);
+    }
+  };
+
+  const onMove = (event) => {
+    const el = holoRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    el.style.setProperty("--ry", `${((px - 0.5) * 14).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
+    el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+  };
+
+  const onLeave = () => {
+    const el = holoRef.current;
+    if (!el) return;
+    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--rx", "0deg");
   };
 
   return (
-    <>
-      <motion.div
-        className="sidebar-backdrop"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3 }}
-        onClick={onClose}
-      />
-
-      <motion.aside
-        className="sidebar-panel"
-        initial={{ x: "100%" }}
-        animate={{ x: 0 }}
-        exit={{ x: "100%" }}
-        transition={{ type: "spring", stiffness: 300, damping: 32 }}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${item.title} details`}
-      >
-        <div className="sidebar-glow-line" />
-
-        <motion.button
-          className="sidebar-close"
-          onClick={onClose}
-          whileHover={{ scale: 1.12, rotate: 90 }}
-          whileTap={{ scale: 0.9 }}
-          transition={{ duration: 0.25 }}
-          aria-label="Close"
-        >
-          <CloseIcon />
-        </motion.button>
-
-        <motion.div
-          className="sidebar-inner"
-          variants={stagger}
-          initial="hidden"
-          animate="show"
-        >
-          {}
-          <motion.div variants={child} className="sidebar-head">
-            <motion.span
-              className="sidebar-ach-emoji"
-              animate={{ rotate: [0, -10, 10, 0] }}
-              transition={{ delay: 0.5, duration: 0.6 }}
-            >
-              {item.icon}
-            </motion.span>
-            <div>
-              <div className="sidebar-ach-meta">
-                <span className={`ach-type ${typeColors[item.type]}`}>{typeLabels[item.type]}</span>
-                <span className="ach-year">{item.year}</span>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.h2 variants={child} className="sidebar-title sidebar-title--ach">
-            {item.title}
-          </motion.h2>
-
-          <motion.div variants={child} className="sidebar-divider" />
-
-          <motion.p variants={child} className="sidebar-detail">{item.detail}</motion.p>
-
-          {}
-          {item.images && item.images.length > 0 && (
-            <motion.div variants={child}>
-              <p className="sidebar-label">Gallery</p>
-              <div className="sidebar-gallery">
-                {item.images.map((src, idx) => (
-                  <motion.div
-                    key={idx}
-                    className="sidebar-img-wrap"
-                    initial={{ opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.25 + idx * 0.1, duration: 0.45, ease: EASE }}
-                    whileHover={{ scale: 1.03 }}
-                  >
-                    <img src={src} alt={`${item.title} — ${idx + 1}`} className="sidebar-img" />
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {}
-          {(!item.images || item.images.length === 0) && (
-            <motion.div variants={child}>
-              <p className="sidebar-label">Gallery</p>
-              <div className="sidebar-gallery-placeholder">
-                <span className="sidebar-placeholder-icon">🖼️</span>
-                <p>Photos coming soon</p>
-              </div>
-            </motion.div>
-          )}
-        </motion.div>
-      </motion.aside>
-    </>
-  );
-}
-
-
-function Achievements() {
-  const [selected, setSelected] = useState(null);
-
-  return (
-    <section id="achievements" className="ach-section">
-      <div className="ach-wrap">
-
-        {}
-        <motion.div
-          className="ach-header"
-          initial={{ opacity: 0, y: 32 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VP}
-          transition={{ duration: 0.7, ease: EASE }}
-        >
-          <motion.span
-            className="ach-eyebrow"
-            initial={{ opacity: 0, letterSpacing: "0.3em" }}
-            whileInView={{ opacity: 1, letterSpacing: "0.12em" }}
-            viewport={VP}
-            transition={{ duration: 0.8 }}
-          >
-            Recognition & Milestones
-          </motion.span>
-          <h2 className="ach-title">My <span className="accent">Achievements</span></h2>
-          <motion.div
-            className="ach-hr"
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={VP}
-            transition={{ duration: 0.65, delay: 0.15, ease: EASE }}
-            style={{ originX: 0.5 }}
-          />
-          <p className="ach-subtitle">
-            Competitions, events, leadership, and education that have shaped who I am as a developer.
-          </p>
-        </motion.div>
-
-        {}
-        <div className="ach-grid">
-          {achievements.map((item, i) => (
-            <motion.div
-              className="ach-card"
-              key={i}
-              custom={i}
-              variants={cardVariants}
-              initial="hidden"
-              whileInView="show"
-              viewport={VP}
-              whileHover={{ y: -8, scale: 1.025 }}
-              onClick={() => setSelected(item)}
-              transition={{ type: "spring", stiffness: 240, damping: 22 }}
-              style={{ position: "relative", overflow: "hidden", cursor: "pointer" }}
-            >
-              {}
-              <motion.div
-                style={{
-                  position: "absolute", top: 0, left: 0, right: 0,
-                  height: 2,
-                  background: "linear-gradient(90deg, transparent, rgba(0,247,255,0.6), transparent)",
-                  opacity: 0,
-                }}
-                whileHover={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
-              />
-
-              {}
-              <motion.div
-                className="card-click-hint"
-                initial={{ opacity: 0 }}
-                whileHover={{ opacity: 1 }}
-                transition={{ duration: 0.2 }}
-              >
-                View Details →
-              </motion.div>
-
-              <div className="ach-card-top">
-                <motion.span
-                  className="ach-emoji"
-                  animate={{ rotate: [0, -8, 8, 0] }}
-                  transition={{ delay: 1 + i * 0.15, duration: 0.5 }}
-                  whileHover={{ scale: 1.3, rotate: 12 }}
-                >
-                  {item.icon}
-                </motion.span>
-                <div className="ach-meta">
-                  <motion.span
-                    className={`ach-type ${typeColors[item.type]}`}
-                    whileHover={{ scale: 1.05 }}
-                  >
-                    {typeLabels[item.type]}
-                  </motion.span>
-                  <span className="ach-year">{item.year}</span>
-                </div>
-              </div>
-
-              <h3 className="ach-name">{item.title}</h3>
-              <p className="ach-detail">{item.detail.slice(0, 100)}…</p>
-            </motion.div>
+    <section id="achievements" className="hall">
+      <header className="hall-head">
+        <p className="hall-label">Achievements</p>
+        <h2 className="hall-title">Proof of work, on record</h2>
+        <ul className="hall-stats">
+          {stats.map((s) => (
+            <li key={s.type}>
+              <strong>{pad(s.value)}</strong>
+              <span>{s.label}{s.value > 1 ? "s" : ""}</span>
+            </li>
           ))}
+        </ul>
+      </header>
+
+      <div className="hall-grid">
+        <div className="hall-side">
+          <div className="hall-orbit" aria-hidden="true">
+            <svg viewBox="-150 -150 300 300">
+              <circle r="120" className="hall-ring" />
+              <circle r="84" className="hall-ring hall-ring-inner" />
+              <circle r="46" className="hall-ring hall-ring-core" />
+              <line x1="0" y1="-150" x2="0" y2="-132" className="hall-pointer" />
+              <g className="hall-spin" style={{ transform: `rotate(${-angle}deg)` }}>
+                {achievements.map((a, i) => {
+                  const rad = (i * 2 * Math.PI) / count;
+                  return (
+                    <g key={a.id} transform={`translate(${(120 * Math.sin(rad)).toFixed(2)} ${(-120 * Math.cos(rad)).toFixed(2)})`}>
+                      <g className="hall-node" style={{ transform: `rotate(${angle}deg)` }}>
+                        <circle r="13" className={i === active ? "is-on" : ""} />
+                        <text textAnchor="middle" dy="4">{pad(i + 1)}</text>
+                      </g>
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
+            <div className="hall-orbit-core">
+              <span>{typeLabels[item.type]}</span>
+              <strong>{item.year}</strong>
+            </div>
+          </div>
+
+          <div className="hall-tabs" role="tablist" aria-label="Achievements" onKeyDown={onTabKey}>
+            {achievements.map((a, i) => (
+              <button
+                key={a.id}
+                type="button"
+                role="tab"
+                aria-selected={i === active}
+                tabIndex={i === active ? 0 : -1}
+                className={i === active ? "is-active" : ""}
+                onClick={() => select(i)}
+              >
+                <span>{pad(i + 1)}</span>
+                {a.short}
+                <em>{a.year}</em>
+              </button>
+            ))}
+          </div>
         </div>
 
+        <div className="hall-main" key={item.id}>
+          <div
+            ref={holoRef}
+            className="hall-holo"
+            onPointerMove={onMove}
+            onPointerLeave={onLeave}
+          >
+            <button type="button" className="hall-holo-btn" onClick={() => setZoom(true)} aria-label="Enlarge certificate">
+              <img
+                src={imageUrl(item.images[shot])}
+                alt={`${item.title} certificate`}
+                loading="lazy"
+                decoding="async"
+              />
+            </button>
+            <span className="hall-corner hall-corner-tl" aria-hidden="true" />
+            <span className="hall-corner hall-corner-tr" aria-hidden="true" />
+            <span className="hall-corner hall-corner-bl" aria-hidden="true" />
+            <span className="hall-corner hall-corner-br" aria-hidden="true" />
+          </div>
+
+          {item.images.length > 1 && (
+            <div className="hall-thumbs">
+              {item.images.map((image, i) => (
+                <button
+                  key={image}
+                  type="button"
+                  className={i === shot ? "is-active" : ""}
+                  onClick={() => setShot(i)}
+                  aria-label={`Show document ${i + 1}`}
+                >
+                  {pad(i + 1)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <article className="hall-detail" aria-live="polite">
+            <p className="hall-kind">
+              {typeLabels[item.type]}
+              <span>{item.year}</span>
+            </p>
+            <h3>{item.title}</h3>
+            <p>{item.detail}</p>
+          </article>
+        </div>
       </div>
 
-      {}
-      <AnimatePresence>
-        {selected && (
-          <AchievementSidebar item={selected} onClose={() => setSelected(null)} />
-        )}
-      </AnimatePresence>
+      {zoom && (
+        <div className="hall-lightbox" role="dialog" aria-label="Certificate" onClick={() => setZoom(false)}>
+          <img src={imageUrl(item.images[shot])} alt={`${item.title} certificate`} />
+        </div>
+      )}
     </section>
   );
 }
-
-export default Achievements;

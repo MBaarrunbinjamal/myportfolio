@@ -1,227 +1,176 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SkillNetScene from "./SkillNetScene";
+import { categories, skills, links, statusLabels } from "../data/skills";
 import "./Skills.css";
-import { motion,  animate } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
 
-const EASE = [0.22, 1, 0.36, 1];
-const VP = { once: true, margin: "-80px" };
+const data = { categories, skills, links };
 
-const skillsData = [
-  {
-    category: "Frontend",
-    icon: "🎨",
-    skills: [
-      { name: "React",       percent: 90 },
-      { name: "Angular",     percent: 75 },
-      { name: "HTML & CSS",  percent: 95 },
-      { name: "UI/UX Design",percent: 80 },
-    ],
-  },
-  {
-    category: "Backend",
-    icon: "⚙️",
-    skills: [
-      { name: "Node.js",  percent: 85 },
-      { name: "Express",  percent: 85 },
-      { name: "PHP",      percent: 78 },
-      { name: "Laravel",  percent: 75 },
-      { name: "ASP.NET",  percent: 65 },
-      { name: "C#",       percent: 65 },
-    ],
-  },
-  {
-    category: "Database",
-    icon: "🗄️",
-    skills: [
-      { name: "MongoDB", percent: 88 },
-      { name: "MySQL",   percent: 80 },
-    ],
-  },
-  {
-    category: "CMS & Other",
-    icon: "🌐",
-    skills: [
-      { name: "WordPress", percent: 82 },
-      { name: "SEO",       percent: 78 },
-    ],
-  },
-];
+export default function Skills() {
+  const stateRef = useRef({ selected: null });
+  const [selected, setSelected] = useState(null);
+  const [failed, setFailed] = useState(false);
 
-/* ── Animated percent counter ── */
-function AnimatedNumber({ target, trigger }) {
-  const [display, setDisplay] = useState(0);
-  const started = useRef(false);
+  const skillById = useMemo(() => Object.fromEntries(skills.map((s) => [s.id, s])), []);
+  const catById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), []);
 
   useEffect(() => {
-    if (!trigger || started.current) return;
-    started.current = true;
-    const mv = { value: 0 };
-    const controls = animate(mv.value, target, {
-      duration: 1.2,
-      ease: [0.34, 1.1, 0.64, 1],
-      onUpdate(v) { setDisplay(Math.round(v)); },
-    });
-    // framer animate returns a stop fn
-    return () => controls.stop?.();
-  }, [trigger, target]);
+    stateRef.current.selected = selected;
+  }, [selected]);
 
-  return <span>{display}</span>;
-}
-
-/* ── Single skill bar ── */
-function SkillBar({ name, percent, index, cardInView }) {
-  return (
-    <motion.div
-      className="skill-item"
-      initial={{ opacity: 0, x: -16 }}
-      animate={cardInView ? { opacity: 1, x: 0 } : {}}
-      transition={{ duration: 0.45, delay: 0.15 + index * 0.07, ease: EASE }}
-    >
-      <div className="skill-meta">
-        <span className="skill-name">{name}</span>
-        <span className="skill-percent">
-          <AnimatedNumber target={percent} trigger={cardInView} />%
-        </span>
-      </div>
-
-      <div className="skill-bar-track">
-        {/* Glowing fill */}
-        <motion.div
-          className="skill-bar-fill"
-          initial={{ width: 0 }}
-          animate={cardInView ? { width: `${percent}%` } : {}}
-          transition={{
-            duration: 1.1,
-            delay: 0.2 + index * 0.07,
-            ease: [0.34, 1.1, 0.64, 1],
-          }}
-        />
-        {/* Shimmer sweep — runs once after fill */}
-        {cardInView && (
-          <motion.div
-            className="skill-bar-shimmer"
-            initial={{ x: "-100%", opacity: 0.7 }}
-            animate={{ x: `${percent + 20}%`, opacity: 0 }}
-            transition={{
-              duration: 0.55,
-              delay: 0.9 + index * 0.07,
-              ease: "easeOut",
-            }}
-          />
-        )}
-      </div>
-    </motion.div>
-  );
-}
-
-/* ── Skill card ── */
-function SkillCard({ group, index }) {
-  const [inView, setInView] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) setInView(true); },
-      { threshold: 0.25 }
-    );
-    if (ref.current) obs.observe(ref.current);
-    return () => obs.disconnect();
+  const handlePick = useCallback((node) => {
+    setSelected(node ? { type: node.kind === "hub" ? "cat" : "skill", id: node.id } : null);
   }, []);
 
+  const handleFail = useCallback(() => setFailed(true), []);
+
+  const related = (id) =>
+    links
+      .filter(([a, b]) => a === id || b === id)
+      .map(([a, b]) => skillById[a === id ? b : a])
+      .filter(Boolean);
+
+  const activeCat = selected
+    ? selected.type === "cat"
+      ? catById[selected.id]
+      : catById[skillById[selected.id].cat]
+    : null;
+  const activeSkill = selected && selected.type === "skill" ? skillById[selected.id] : null;
+
   return (
-    <motion.div
-      ref={ref}
-      className="skill-card"
-      initial={{ opacity: 0, y: 36 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VP}
-      transition={{ duration: 0.55, delay: index * 0.1, ease: EASE }}
-      whileHover={{ y: -6, transition: { duration: 0.22, ease: EASE } }}
-    >
-      {/* Top-edge glow line revealed on hover */}
-      <div className="skill-card-glow-line" />
+    <section id="skills" className="skillnet">
+      <div className="skillnet-copy">
+        <p className="skillnet-label">Skill Network</p>
+        <h2 className="skillnet-title">Technologies, wired together</h2>
+        <p className="skillnet-intro">
+          Every node is something I have used in a project or am actively exploring. Drag the
+          network to look around, or pick a cluster to focus it.
+        </p>
 
-      {/* Card header */}
-      <div className="skill-card-header">
-        <motion.span
-          className="skill-icon-wrap"
-          initial={{ scale: 0.6, opacity: 0 }}
-          whileInView={{ scale: 1, opacity: 1 }}
-          viewport={VP}
-          transition={{ delay: 0.2 + index * 0.1, duration: 0.4, ease: EASE }}
-        >
-          {group.icon}
-        </motion.span>
-        <div className="skill-card-heading">
-          <span className="skill-category">{group.category}</span>
-          <span className="skill-count">{group.skills.length} skills</span>
-        </div>
-      </div>
-
-      {/* Bars */}
-      <div className="skill-list">
-        {group.skills.map((skill, si) => (
-          <SkillBar
-            key={skill.name}
-            name={skill.name}
-            percent={skill.percent}
-            index={si}
-            cardInView={inView}
-          />
-        ))}
-      </div>
-    </motion.div>
-  );
-}
-
-/* ── Section ── */
-function Skills() {
-  return (
-    <section id="skills" className="skills-section">
-      <div className="skills">
-
-        {/* Header */}
-        <motion.div
-          className="skills-header"
-          initial={{ opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VP}
-          transition={{ duration: 0.6, ease: EASE }}
-        >
-          <motion.span
-            className="skills-eyebrow"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={VP}
-            transition={{ duration: 0.6, delay: 0.1 }}
+        <div className="skillnet-tabs" role="group" aria-label="Skill categories">
+          <button
+            type="button"
+            className={!selected ? "is-active" : ""}
+            onClick={() => setSelected(null)}
           >
-            What I Work With
-          </motion.span>
-          <h2 className="skills-title">
-            My <span className="accent">Skills</span>
-          </h2>
-          <motion.div
-            className="skills-hr"
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={VP}
-            transition={{ duration: 0.5, delay: 0.15, ease: EASE }}
-            style={{ originX: 0.5 }}
-          />
-          <p className="skills-subtitle">
-            Technologies and tools I've worked with across full-stack development, design, and beyond.
-          </p>
-        </motion.div>
-
-        {/* Grid */}
-        <div className="skills-grid">
-          {skillsData.map((group, gi) => (
-            <SkillCard key={group.category} group={group} index={gi} />
+            All
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className={activeCat && activeCat.id === cat.id ? "is-active" : ""}
+              onClick={() => setSelected({ type: "cat", id: cat.id })}
+            >
+              {cat.label}
+            </button>
           ))}
         </div>
 
+        <div className="skillnet-panel" aria-live="polite" key={selected ? `${selected.type}-${selected.id}` : "all"}>
+          {!selected && (
+            <p className="skillnet-note">
+              {skills.length} skills in {categories.length} clusters. The glowing clouds are
+              nanobots orbiting each skill. The brighter the cloud, the more it is in focus.
+            </p>
+          )}
+
+          {selected && selected.type === "cat" && (
+            <>
+              <h3>{activeCat.label}</h3>
+              <p className="skillnet-note">{activeCat.blurb}</p>
+              <ul className="skillnet-chips">
+                {skills
+                  .filter((s) => s.cat === activeCat.id)
+                  .map((s) => (
+                    <li key={s.id}>
+                      <button type="button" onClick={() => setSelected({ type: "skill", id: s.id })}>
+                        {s.name}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </>
+          )}
+
+          {activeSkill && (
+            <>
+              <p className="skillnet-status" data-status={activeSkill.status}>
+                {statusLabels[activeSkill.status]}
+              </p>
+              <h3>{activeSkill.name}</h3>
+              <p className="skillnet-note">{activeSkill.note}</p>
+              {activeSkill.projects.length > 0 && (
+                <>
+                  <p className="skillnet-sub">Used in</p>
+                  <ul className="skillnet-chips skillnet-chips-static">
+                    {activeSkill.projects.map((p) => (
+                      <li key={p}>
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {related(activeSkill.id).length > 0 && (
+                <>
+                  <p className="skillnet-sub">Connected to</p>
+                  <ul className="skillnet-chips">
+                    {related(activeSkill.id).map((s) => (
+                      <li key={s.id}>
+                        <button type="button" onClick={() => setSelected({ type: "skill", id: s.id })}>
+                          {s.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <button type="button" className="skillnet-back" onClick={() => setSelected({ type: "cat", id: activeCat.id })}>
+                Back to {activeCat.label}
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
+      <div className="skillnet-stage">
+        {!failed && (
+          <SkillNetScene data={data} stateRef={stateRef} onPick={handlePick} onFail={handleFail} />
+        )}
+        {failed && (
+          <div className="skillnet-fallback">
+            {categories.map((cat) => (
+              <div key={cat.id}>
+                <h3>{cat.label}</h3>
+                <ul className="skillnet-chips skillnet-chips-static">
+                  {skills
+                    .filter((s) => s.cat === cat.id)
+                    .map((s) => (
+                      <li key={s.id}>
+                        <span>{s.name}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+        <span className="skillnet-corner skillnet-corner-tl" aria-hidden="true" />
+        <span className="skillnet-corner skillnet-corner-br" aria-hidden="true" />
+        {!failed && (
+          <p className="skillnet-hint" aria-hidden="true">
+            Drag to rotate · Tap a node
+          </p>
+        )}
+      </div>
+
+      <ul className="sr-only">
+        {categories.map((cat) => (
+          <li key={cat.id}>
+            {cat.label}: {skills.filter((s) => s.cat === cat.id).map((s) => s.name).join(", ")}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
-
-export default Skills;
