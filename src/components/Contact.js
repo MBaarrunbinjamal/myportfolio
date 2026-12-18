@@ -1,4 +1,5 @@
 import './Contact.css';
+import OrbitMark from './OrbitMark';
 import { useState, useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import emailjs from '@emailjs/browser';
@@ -39,7 +40,10 @@ function Contact() {
   const sectionRef = useRef(null);
   const inView = useInView(sectionRef, { once: true, margin: '-80px' });
 
-  const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handle = (e) => {
+    const { name, value } = e.target;
+    setForm(previous => ({ ...previous, [name]: value }));
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -131,6 +135,7 @@ function Contact() {
           initial="hidden"
           animate={inView ? 'show' : 'hidden'}
         >
+          <div className="contact-orbit"><OrbitMark /></div>
           <span className="contact-eyebrow">Get In Touch</span>
           <h2 className="contact-title">
             Let's <span className="accent">Work Together</span>
@@ -194,8 +199,9 @@ function Contact() {
                   initial="hidden"
                   animate={inView ? 'show' : 'hidden'}
                 >
-                  <label>{label}</label>
+                  <label htmlFor={`contact-${name}`}>{label}</label>
                   <input
+                    id={`contact-${name}`}
                     name={name}
                     type={inputType || 'text'}
                     value={form[name]}
@@ -216,9 +222,10 @@ function Contact() {
                 initial="hidden"
                 animate={inView ? 'show' : 'hidden'}
               >
-                <label>{label}</label>
+                <label htmlFor={`contact-${name}`}>{label}</label>
                 {type === 'textarea' ? (
                   <textarea
+                    id={`contact-${name}`}
                     name={name}
                     value={form[name]}
                     onChange={handle}
@@ -228,6 +235,7 @@ function Contact() {
                   />
                 ) : (
                   <input
+                    id={`contact-${name}`}
                     name={name}
                     value={form[name]}
                     onChange={handle}
@@ -240,6 +248,7 @@ function Contact() {
 
             <motion.button
               type="submit"
+              aria-live="polite"
               className="contact-submit"
               disabled={sending}
               variants={fadeUp}
