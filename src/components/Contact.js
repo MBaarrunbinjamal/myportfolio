@@ -1,272 +1,174 @@
-import './Contact.css';
-import OrbitMark from './OrbitMark';
-import { useState, useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import emailjs from '@emailjs/browser';
+import { useEffect, useState } from "react";
+import emailjs from "@emailjs/browser";
+import "./Contact.css";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 32 },
-  show: (i = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-  }),
+const EMAILJS = {
+  publicKey: "_djfa7HO2PeGX42Xz",
+  notify: { service: "service_h0cad7s", template: "template_putu4cn" },
+  reply: { service: "service_ct3vbj9", template: "template_85d54dn" },
 };
 
-const fadeLeft = {
-  hidden: { opacity: 0, x: -28 },
-  show: (i = 0) => ({
-    opacity: 1,
-    x: 0,
-    transition: { delay: 0.1 + i * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
-  }),
+const channels = [
+  { label: "Email", value: "mbaarrun2008@gmail.com", href: "mailto:mbaarrun2008@gmail.com" },
+  {
+    label: "WhatsApp",
+    value: "Start a chat",
+    href: "https://wa.me/923188568037?text=Hi%20Baarrun%2C%20I%20saw%20your%20portfolio!",
+    external: true,
+  },
+  { label: "LinkedIn", value: "in/MBaarrun", href: "https://linkedin.com/in/MBaarrun", external: true },
+  { label: "GitHub", value: "MBaarrunbinjamal", href: "https://github.com/MBaarrunbinjamal", external: true },
+];
+
+const fields = [
+  { name: "name", type: "text", autoComplete: "name" },
+  { name: "email", type: "email", autoComplete: "email" },
+  { name: "subject", type: "text", autoComplete: "off" },
+  { name: "message", type: "textarea", autoComplete: "off" },
+];
+
+const empty = { name: "", email: "", subject: "", message: "", website: "" };
+
+const messages = {
+  idle: "awaiting input",
+  sending: "encrypting and transmitting...",
+  sent: "transmission received. a confirmation is on its way to your inbox.",
+  error: "transmission failed. please try again or use one of the channels on the left.",
 };
 
-const fadeRight = {
-  hidden: { opacity: 0, x: 28 },
-  show: (i = 0) => ({
-    opacity: 1,
-    x: 0,
-    transition: { delay: 0.15 + i * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
-  }),
-};
+export default function Contact({ onStatus }) {
+  const [form, setForm] = useState(empty);
+  const [status, setStatus] = useState("idle");
 
-function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
-  const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (onStatus) onStatus(status);
+  }, [status, onStatus]);
 
-  const sectionRef = useRef(null);
-  const inView = useInView(sectionRef, { once: true, margin: '-80px' });
-
-  const handle = (e) => {
-    const { name, value } = e.target;
-    setForm(previous => ({ ...previous, [name]: value }));
+  const handle = (event) => {
+    setForm({ ...form, [event.target.name]: event.target.value });
+    if (status === "sent" || status === "error") setStatus("idle");
   };
 
-  const submit = (e) => {
-    e.preventDefault();
-    setSending(true);
-    setError(false);
-
-    const templateParams = {
-      name: form.name,
-      email: form.email,
-      subject: form.subject,
-      message: form.message,
+  const submit = (event) => {
+    event.preventDefault();
+    if (status === "sending") return;
+    if (form.website) {
+      setForm(empty);
+      setStatus("sent");
+      return;
+    }
+    setStatus("sending");
+    const params = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      subject: form.subject.trim(),
+      message: form.message.trim(),
     };
-
-    emailjs.send(
-      'service_h0cad7s',
-      'template_putu4cn',
-      templateParams,
-      '_djfa7HO2PeGX42Xz'
-    )
-    .then(() => {
-      emailjs.send(
-        'service_ct3vbj9',
-        'template_85d54dn',
-        templateParams,
-        '_djfa7HO2PeGX42Xz'
-      ).catch((err) => {
-        console.log('Auto reply failed:', err);
-      });
-      setSent(true);
-      setSending(false);
-      setForm({ name: '', email: '', subject: '', message: '' });
-      setTimeout(() => setSent(false), 4000);
-    })
-    .catch((err) => {
-      console.log('EmailJS Error:', JSON.stringify(err));
-      setError(true);
-      setSending(false);
-    });
+    emailjs
+      .send(EMAILJS.notify.service, EMAILJS.notify.template, params, EMAILJS.publicKey)
+      .then(() => {
+        emailjs
+          .send(EMAILJS.reply.service, EMAILJS.reply.template, params, EMAILJS.publicKey)
+          .catch(() => {});
+        setForm(empty);
+        setStatus("sent");
+      })
+      .catch(() => setStatus("error"));
   };
-
-  const infoCards = [
-    {
-      icon: '✉️',
-      label: 'Email',
-      el: <a href="mailto:mbaarrun2008@gmail.com" className="ci-value">mbaarrun2008@gmail.com</a>,
-    },
-    {
-      icon: '📞',
-      label: 'Phone',
-      el: <a href="tel:03188568037" className="ci-value">03188568037</a>,
-    },
-    {
-      icon: '📍',
-      label: 'Location',
-      el: <span className="ci-value">Karachi, Pakistan</span>,
-    },
-    {
-      icon: '💼',
-      label: 'LinkedIn',
-      el: (
-        <a
-          href="https://linkedin.com/in/mbaarrun"
-          className="ci-value accent"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          mbaarrun
-        </a>
-      ),
-    },
-  ];
-
-  const formFields = [
-    { name: 'name',    label: 'Name',    type: 'input',    placeholder: 'Muhammad Ali' },
-    { name: 'email',   label: 'Email',   type: 'input',    inputType: 'email', placeholder: 'ali@gmail.com' },
-    { name: 'subject', label: 'Subject', type: 'input',    placeholder: 'Project collaboration' },
-    { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Tell me about your project...' },
-  ];
 
   return (
-    <section id="contact" className="contact-section" ref={sectionRef}>
-      <div className="contact-wrap">
-
-      
-        <motion.div
-          className="contact-header"
-          variants={fadeUp}
-          custom={0}
-          initial="hidden"
-          animate={inView ? 'show' : 'hidden'}
-        >
-          <div className="contact-orbit"><OrbitMark /></div>
-          <span className="contact-eyebrow">Get In Touch</span>
-          <h2 className="contact-title">
-            Let's <span className="accent">Work Together</span>
-          </h2>
-          <motion.div
-            className="contact-hr"
-            initial={{ scaleX: 0, opacity: 0 }}
-            animate={inView ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0 }}
-            transition={{ delay: 0.35, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            style={{ originX: 0 }}
-          />
-          <p className="contact-subtitle">
-            Have a project in mind or just want to say hi? My inbox is open.
-          </p>
-        </motion.div>
-
-        <div className="contact-body">
-
-          {/* Info Cards */}
-          <div className="contact-info">
-            {infoCards.map(({ icon, label, el }, i) => (
-              <motion.div
-                className="contact-info-card"
-                key={label}
-                variants={fadeLeft}
-                custom={i}
-                initial="hidden"
-                animate={inView ? 'show' : 'hidden'}
-                whileHover={{ x: 5, y: -3 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-              >
-                <div className="ci-icon">{icon}</div>
-                <div>
-                  <span className="ci-label">{label}</span>
-                  {el}
-                </div>
-              </motion.div>
-            ))}
-
-            <motion.div
-              className="contact-availability"
-              variants={fadeLeft}
-              custom={4}
-              initial="hidden"
-              animate={inView ? 'show' : 'hidden'}
-            >
-              <span className="avail-dot" />
-              Available for freelance and full-time opportunities
-            </motion.div>
-          </div>
-
-          {/* Form */}
-          <form className="contact-form" onSubmit={submit}>
-            <div className="form-row">
-              {formFields.slice(0, 2).map(({ name, label, inputType, placeholder }, i) => (
-                <motion.div
-                  className="form-group"
-                  key={name}
-                  variants={fadeRight}
-                  custom={i}
-                  initial="hidden"
-                  animate={inView ? 'show' : 'hidden'}
-                >
-                  <label htmlFor={`contact-${name}`}>{label}</label>
-                  <input
-                    id={`contact-${name}`}
-                    name={name}
-                    type={inputType || 'text'}
-                    value={form[name]}
-                    onChange={handle}
-                    placeholder={placeholder}
-                    required
-                  />
-                </motion.div>
-              ))}
-            </div>
-
-            {formFields.slice(2).map(({ name, label, type, placeholder }, i) => (
-              <motion.div
-                className="form-group"
-                key={name}
-                variants={fadeRight}
-                custom={i + 2}
-                initial="hidden"
-                animate={inView ? 'show' : 'hidden'}
-              >
-                <label htmlFor={`contact-${name}`}>{label}</label>
-                {type === 'textarea' ? (
-                  <textarea
-                    id={`contact-${name}`}
-                    name={name}
-                    value={form[name]}
-                    onChange={handle}
-                    rows={5}
-                    placeholder={placeholder}
-                    required
-                  />
-                ) : (
-                  <input
-                    id={`contact-${name}`}
-                    name={name}
-                    value={form[name]}
-                    onChange={handle}
-                    placeholder={placeholder}
-                    required
-                  />
-                )}
-              </motion.div>
-            ))}
-
-            <motion.button
-              type="submit"
-              aria-live="polite"
-              className="contact-submit"
-              disabled={sending}
-              variants={fadeUp}
-              custom={5}
-              initial="hidden"
-              animate={inView ? 'show' : 'hidden'}
-              whileHover={!sending ? { y: -3, scale: 1.02 } : {}}
-              whileTap={!sending ? { scale: 0.97 } : {}}
-              transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-            >
-              {sending ? 'Sending...' : sent ? 'Message Sent ✓' : error ? 'Failed — Try Again' : 'Send Message'}
-            </motion.button>
-          </form>
-
+    <section id="contact" className="contact">
+      <div className="contact-copy">
+        <div className="contact-signal" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <i />
         </div>
+        <p className="contact-label">Contact</p>
+        <h2 className="contact-title">Open a channel</h2>
+        <p className="contact-intro">
+          Have a project, an idea or a question about AI and the web? Send a transmission and I will
+          reply as soon as I can. I am open to freelance work.
+        </p>
+        <ul className="contact-channels">
+          {channels.map((channel) => (
+            <li key={channel.label}>
+              <a
+                href={channel.href}
+                {...(channel.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                <span>{channel.label}</span>
+                <strong>{channel.value}</strong>
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
+
+      <form className="terminal" onSubmit={submit}>
+        <div className="terminal-bar">
+          <span className="terminal-dot" aria-hidden="true" />
+          <span>transmit@nanoverse</span>
+          <span className="terminal-state" data-status={status}>
+            {status === "idle" ? "ready" : status}
+          </span>
+        </div>
+
+        <div className="terminal-body">
+          <p className="terminal-log">&gt; secure channel v1.0 online</p>
+          <p className="terminal-log">&gt; receiver: muhammad baarrun</p>
+          <p className="terminal-log">&gt; compose your message below</p>
+
+          {fields.map((field) => (
+            <label key={field.name} className={`terminal-row ${field.type === "textarea" ? "is-area" : ""}`}>
+              <span className="terminal-prompt">{field.name} &rsaquo;</span>
+              {field.type === "textarea" ? (
+                <textarea
+                  name={field.name}
+                  value={form[field.name]}
+                  onChange={handle}
+                  rows={5}
+                  required
+                  maxLength={2000}
+                  spellCheck="true"
+                />
+              ) : (
+                <input
+                  name={field.name}
+                  type={field.type}
+                  value={form[field.name]}
+                  onChange={handle}
+                  autoComplete={field.autoComplete}
+                  required
+                  maxLength={160}
+                />
+              )}
+            </label>
+          ))}
+
+          <input
+            className="terminal-trap"
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={form.website}
+            onChange={handle}
+            aria-hidden="true"
+          />
+
+          <div className="terminal-actions">
+            <button type="submit" disabled={status === "sending"}>
+              {status === "sending" ? "Transmitting" : "Transmit"}
+            </button>
+            <p className="terminal-status" data-status={status} role="status" aria-live="polite">
+              {messages[status]}
+              <span className="terminal-caret" aria-hidden="true" />
+            </p>
+          </div>
+        </div>
+      </form>
     </section>
   );
 }
-
-export default Contact;

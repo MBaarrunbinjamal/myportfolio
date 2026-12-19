@@ -9,8 +9,7 @@ import Skills from './components/Skills';
 import Vault from './components/Vault';
 import ProjectPage from './components/ProjectPage';
 import Achievements from './components/Achievements';
-import Contact from './components/Contact';
-import Footer from './components/Footer';
+import Finale from './components/Finale';
 
 import BootScreen from './components/BootScreen';
 
@@ -84,8 +83,7 @@ function App() {
         <Skills />
         <Vault />
         <Achievements />
-        <Contact />
-        <Footer />
+        <Finale />
       </div>
 
       <ProjectPage />

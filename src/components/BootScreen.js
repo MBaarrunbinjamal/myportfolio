@@ -1,417 +1,182 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { bootChime, enableSound } from "../lib/sound";
 import "./BootScreen.css";
 
-const bootLogs = [
-  "Establishing quantum communication channels...",
-  "Scanning digital architecture...",
-  "Acquiring neural data streams...",
-  "Synchronizing memory matrices...",
-  "Constructing singularity containment field...",
-  "Quantum processing velocity increasing...",
-  "Event horizon stabilized...",
-  "Maximum processing threshold reached...",
-  "ALL SYSTEMS OPERATIONAL."
+const LINES = [
+  { at: 300, text: "initializing nanoverse engine" },
+  { at: 1000, text: "loading identity: muhammad baarrun bin jamal" },
+  { at: 1800, text: "calibrating nanobot particle field" },
+  { at: 2600, text: "mounting journey, skills and project vault" },
+  { at: 3400, text: "all systems nominal" },
 ];
 
-const modules = [
-  "QUANTUM CORE",
-  "NEURAL NETWORK",
-  "MEMORY MATRIX",
-  "SECURITY PROTOCOL",
-  "SINGULARITY ENGINE"
-];
+const DURATION = 4000;
+
+function sampleText(width, height) {
+  const off = document.createElement("canvas");
+  off.width = width;
+  off.height = height;
+  const ctx = off.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${Math.floor(height * 0.78)}px Orbitron, 'Segoe UI', sans-serif`;
+  ctx.fillText("MBJ", width / 2, height / 2 + height * 0.04);
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const points = [];
+  const step = Math.max(3, Math.round(width / 150));
+  for (let y = 0; y < height; y += step) {
+    for (let x = 0; x < width; x += step) {
+      if (data[(y * width + x) * 4 + 3] > 128) points.push([x, y]);
+    }
+  }
+  return points;
+}
 
 export default function BootScreen({ onComplete }) {
-  const [progress, setProgress] = useState(0);
-  const [logs, setLogs] = useState([]);
-  const [phase, setPhase] = useState("loading");
-  const [soundEnabled, setSoundEnabled] = useState(false);
-
-  const audioRef = useRef(null);
-  const soundRef = useRef(false);
-  const completedRef = useRef(false);
-
-  const initializeAudio = useCallback(() => {
-    if (audioRef.current) return audioRef.current;
-
-    const AudioContext =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContext) return null;
-
-    const context = new AudioContext();
-    audioRef.current = context;
-
-    return context;
-  }, []);
-
-  const playTone = useCallback((frequency, duration, volume = 0.08) => {
-    const context = audioRef.current;
-
-    if (!context || !soundRef.current) return;
-
-    if (context.state === "suspended") {
-      context.resume();
-    }
-
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(
-      frequency,
-      context.currentTime
-    );
-
-    gain.gain.setValueAtTime(volume, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      context.currentTime + duration
-    );
-
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-
-    oscillator.start();
-    oscillator.stop(context.currentTime + duration);
-  }, []);
-
-  const playCompletionSound = useCallback(() => {
-    if (!soundRef.current) return;
-
-    playTone(110, 1.2, 0.18);
-
-    setTimeout(() => playTone(440, 0.8, 0.12), 150);
-    setTimeout(() => playTone(880, 1.4, 0.08), 300);
-  }, [playTone]);
-
-  const toggleSound = async () => {
-    const context = initializeAudio();
-
-    if (!context) return;
-
-    const enabled = !soundEnabled;
-
-    setSoundEnabled(enabled);
-    soundRef.current = enabled;
-
-    if (enabled) {
-      await context.resume();
-      playTone(420, 0.3, 0.1);
-    }
-  };
+  const canvasRef = useRef(null);
+  const barRef = useRef(null);
+  const pctRef = useRef(null);
+  const burstRef = useRef(false);
+  const [shown, setShown] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    const startTime = Date.now();
-    const duration = 8500;
-
-    const timer = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const normalized = Math.min(elapsed / duration, 1);
-
-      // Slow initial acquisition, then accelerate rapidly.
-      const accelerated = Math.pow(normalized, 2.15);
-      const value = Math.min(
-        Math.floor(accelerated * 100),
-        100
-      );
-
-      setProgress(value);
-
-      const logIndex = Math.min(
-        Math.floor(value / 12),
-        bootLogs.length - 1
-      );
-
-      setLogs(bootLogs.slice(0, logIndex + 1));
-
-      if (value >= 100) {
-        clearInterval(timer);
-        setPhase("awakening");
-      }
-    }, 50);
-
-    return () => clearInterval(timer);
+    const timers = LINES.map((line, i) => window.setTimeout(() => setShown(i + 1), line.at));
+    timers.push(window.setTimeout(() => setReady(true), DURATION));
+    return () => timers.forEach((id) => window.clearTimeout(id));
   }, []);
 
   useEffect(() => {
-    if (phase !== "awakening") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.min(560, window.innerWidth - 40);
+    const height = Math.round(width * 0.36);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.scale(dpr, dpr);
 
-    playCompletionSound();
+    let raf = 0;
+    let disposed = false;
+    let particles = [];
+    let last = performance.now();
+    const start = last;
 
-    const timer = setTimeout(() => {
-      setPhase("message");
-    }, 1000);
+    const run = (points) => {
+      particles = points.map(([tx, ty]) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        tx,
+        ty,
+        vx: 0,
+        vy: 0,
+        s: 0.8 + Math.random() * 1.4,
+        d: Math.random() * 0.5,
+      }));
 
-    return () => clearTimeout(timer);
-  }, [phase, playCompletionSound]);
+      const frame = (now) => {
+        if (disposed) return;
+        raf = requestAnimationFrame(frame);
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        const elapsed = (now - start) / 1000;
+        const pct = Math.min(100, Math.round((elapsed / (DURATION / 1000)) * 100));
+        if (barRef.current) barRef.current.style.transform = `scaleX(${pct / 100})`;
+        if (pctRef.current) pctRef.current.textContent = `${pct}%`;
 
-  const enterSystem = () => {
-    if (completedRef.current) return;
+        ctx.clearRect(0, 0, width, height);
+        ctx.globalCompositeOperation = "lighter";
+        const k = 1 - Math.exp(-dt * 3.4);
+        const bursting = burstRef.current;
+        particles.forEach((p) => {
+          if (bursting) {
+            p.vx += (Math.random() - 0.5) * 40 * dt * 60;
+            p.vy += (Math.random() - 0.5) * 40 * dt * 60;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          } else if (elapsed > p.d) {
+            p.x += (p.tx - p.x) * k + Math.sin(now / 400 + p.tx) * 0.05;
+            p.y += (p.ty - p.y) * k + Math.cos(now / 400 + p.ty) * 0.05;
+          }
+          ctx.fillStyle = p.s > 1.6 ? "rgba(155,248,255,0.95)" : "rgba(0,245,255,0.85)";
+          ctx.fillRect(p.x, p.y, p.s, p.s);
+        });
+      };
+      raf = requestAnimationFrame(frame);
+    };
 
-    completedRef.current = true;
-    setPhase("explosion");
+    const begin = () => {
+      if (disposed) return;
+      run(sampleText(width, height));
+    };
 
-    playTone(90, 1.1, 0.2);
+    if (document.fonts && document.fonts.load) {
+      Promise.race([
+        document.fonts.load("700 80px Orbitron"),
+        new Promise((resolve) => window.setTimeout(resolve, 900)),
+      ]).then(begin, begin);
+    } else {
+      begin();
+    }
 
-    setTimeout(() => {
-      onComplete();
-    }, 1300);
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const enter = (withSound) => {
+    if (leaving) return;
+    if (withSound && enableSound()) bootChime();
+    burstRef.current = true;
+    setLeaving(true);
+    window.setTimeout(onComplete, 900);
   };
-
-  const speed = Math.max(0, progress / 100);
 
   return (
-    <div
-      className={`boot-screen phase-${phase}`}
-      style={{ "--core-speed": speed }}
-    >
-      <div className="boot-grid" />
-      <div className="boot-vignette" />
-      <div className="boot-scanline" />
+    <div className={`boot-screen ${leaving ? "is-leaving" : ""}`} role="dialog" aria-label="Loading portfolio">
+      <div className="boot-grid" aria-hidden="true" />
+      <div className="boot-center">
+        <canvas ref={canvasRef} className="boot-canvas" aria-hidden="true" />
+        <p className="boot-name">Muhammad Baarrun bin Jamal</p>
+        <p className="boot-role">Full Stack Web Developer | AI Engineer in Progress</p>
 
-      <header className="boot-topbar">
-        <div className="boot-brand">
-          <span className="brand-symbol">&lt;/&gt;</span>
-          <span>MBJ SYSTEMS</span>
-        </div>
-
-        <div className="boot-top-status">
-          <span className="live-indicator" />
-          QUANTUM ENVIRONMENT
-          <span className="boot-version">V.2.6.0</span>
-        </div>
-
-        <button
-          className="sound-toggle"
-          onClick={toggleSound}
-          aria-label="Toggle sound effects"
-        >
-          {soundEnabled ? "◖ SOUND ON" : "◖ SOUND OFF"}
-        </button>
-      </header>
-
-      {/* LEFT DIAGNOSTICS */}
-
-      <div className="boot-panel boot-panel-left">
-        <div className="panel-heading">
-          <span>01 / SYSTEM DIAGNOSTICS</span>
-          <span className="panel-dot" />
-        </div>
-
-        {modules.map((module, index) => (
-          <div className="diagnostic-row" key={module}>
-            <div className="diagnostic-info">
-              <span>{module}</span>
-              <span className="diagnostic-value">
-                {progress > index * 17 + 10
-                  ? "ONLINE"
-                  : "WAITING"}
-              </span>
-            </div>
-
-            <div className="diagnostic-track">
-              <div
-                className="diagnostic-fill"
-                style={{
-                  width: `${Math.max(
-                    0,
-                    Math.min(100, progress - index * 17)
-                  )}%`
-                }}
-              />
-            </div>
-          </div>
-        ))}
-
-        <div className="panel-footer">
-          NODE STATUS: STABLE
-        </div>
-      </div>
-
-      {/* RIGHT TELEMETRY */}
-
-      <div className="boot-panel boot-panel-right">
-        <div className="panel-heading">
-          <span>02 / CORE TELEMETRY</span>
-          <span className="panel-dot" />
-        </div>
-
-        <div className="telemetry-block">
-          <span>PROCESSING VELOCITY</span>
-          <strong>{Math.floor(speed * speed * 100)}%</strong>
-          <div className="telemetry-bars">
-            {Array.from({ length: 14 }).map((_, i) => (
-              <span
-                key={i}
-                className={progress > i * 7 ? "active" : ""}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="telemetry-block">
-          <span>DATA ACQUIRED</span>
-          <strong>{(progress * 1.28).toFixed(1)} TB</strong>
-        </div>
-
-        <div className="telemetry-block">
-          <span>NEURAL CONNECTIONS</span>
-          <strong>{Math.floor(progress * 128)}</strong>
-        </div>
-
-        <div className="telemetry-block">
-          <span>CONTAINMENT FIELD</span>
-          <strong className="security-active">
-            {progress === 100 ? "MAXIMUM" : "STABILIZING"}
-          </strong>
-        </div>
-
-        <div className="panel-footer">
-          ENCRYPTION: AES-256
-        </div>
-      </div>
-
-      {/* QUANTUM SINGULARITY */}
-
-      <div className="quantum-stage">
-
-        <div className="data-stream stream-one" />
-        <div className="data-stream stream-two" />
-        <div className="data-stream stream-three" />
-        <div className="data-stream stream-four" />
-        <div className="data-stream stream-five" />
-        <div className="data-stream stream-six" />
-
-        <div className="quantum-orbit orbit-one" />
-        <div className="quantum-orbit orbit-two" />
-        <div className="quantum-orbit orbit-three" />
-
-        <div className="accretion-disk">
-          <div className="disk-inner" />
-        </div>
-
-        <div className="black-hole">
-          <div className="event-horizon" />
-          <div className="black-hole-center" />
-        </div>
-
-        <div className="gravitational-lens" />
-
-        <div className="singularity-label">
-          SINGULARITY CORE
-        </div>
-
-        <div className="singularity-coordinate">
-          X: 0001 / Y: 1010 / Z: 0110
-        </div>
-
-        <div className="floating-data data-one">
-          DATA_STREAM_01
-        </div>
-
-        <div className="floating-data data-two">
-          QUANTUM_SYNC
-        </div>
-
-        <div className="floating-data data-three">
-          0x7F2A
-        </div>
-
-        <div className="floating-data data-four">
-          NEURAL_ENGINE
-        </div>
-      </div>
-
-      {/* SYSTEM CONSOLE */}
-
-      <div className="boot-console">
-        <div className="console-header">
-          <span>SYSTEM CONSOLE</span>
-          <span>LIVE INITIALIZATION LOG</span>
-        </div>
-
-        <div className="console-logs">
-          {logs.slice(-3).map((log, index) => (
-            <div key={index}>
-              <span className="log-prefix">
-                [{String(index + 1).padStart(2, "0")}]
-              </span>
-              {log}
-            </div>
+        <ul className="boot-log" aria-live="polite">
+          {LINES.slice(0, shown).map((line) => (
+            <li key={line.text}>
+              <span>&gt; {line.text}</span>
+              <em>ok</em>
+            </li>
           ))}
+        </ul>
+
+        <div className="boot-meter" aria-hidden="true">
+          <span ref={barRef} />
         </div>
-      </div>
+        <p className="boot-pct" ref={pctRef} aria-hidden="true">
+          0%
+        </p>
 
-      {/* PROGRESS */}
-
-      <div className="boot-bottom">
-        <div className="boot-progress-heading">
-          <span>
-            {progress === 100
-              ? "SINGULARITY STABILIZED"
-              : "ACQUIRING QUANTUM DATA"}
-          </span>
-
-          <strong>{progress}%</strong>
-        </div>
-
-        <div className="boot-progress-track">
-          <div
-            className="boot-progress-fill"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        <div className="boot-bottom-footer">
-          <span>MBJ // ADVANCED DIGITAL ARCHITECTURE</span>
-          <span>PROCESSING: {progress === 100 ? "COMPLETE" : "ACTIVE"}</span>
-        </div>
-      </div>
-
-      {/* AWAKENING MESSAGE */}
-
-      {phase === "message" && (
-        <div className="awakening-message">
-          <div className="message-eyebrow">
-            QUANTUM INITIALIZATION COMPLETE
-          </div>
-
-          <div className="message-line" />
-
-          <h1>
-            THE SYSTEM
-            <span>IS AWAKE.</span>
-          </h1>
-
-          <p>
-            Neural architecture synchronized.
-            <br />
-            Digital environment successfully established.
-          </p>
-
-          <div className="message-signature">
-            WELCOME TO THE DIGITAL REALM
-          </div>
-
+        <div className={`boot-actions ${ready ? "is-ready" : ""}`}>
+          <button type="button" className="boot-enter" onClick={() => enter(false)} disabled={!ready}>
+            Enter the Nanoverse
+          </button>
           <button
-            className="boot-enter"
-            onClick={enterSystem}
+            type="button"
+            className="boot-enter boot-enter-ghost"
+            onClick={() => enter(true)}
+            disabled={!ready}
           >
-            ENTER THE SYSTEM
-            <span>↗</span>
+            Enter with sound
           </button>
         </div>
-      )}
-
-      {/* EXPLOSION TRANSITION */}
-
-      {phase === "explosion" && (
-        <div className="quantum-explosion">
-          <div className="explosion-ring" />
-          <div className="explosion-flash" />
-        </div>
-      )}
+      </div>
+      <p className="boot-hint">Press Esc to skip</p>
     </div>
   );
 }

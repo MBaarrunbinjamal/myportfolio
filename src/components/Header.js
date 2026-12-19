@@ -3,7 +3,7 @@ import "./Header.css";
 
 const links = [
   { id: "home", label: "Home" },
-  { id: "about", label: "About" },
+  { id: "journey", label: "journey" },
   { id: "skills", label: "Skills" },
   { id: "projects", label: "Projects" },
   { id: "achievements", label: "Achievements" },
